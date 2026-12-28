@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <title>Christmas Photo Frame</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@800&family=Aref+Ruqaa:wght@700&display=swap" rel="stylesheet">
 <style>
 body{margin:0;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0);background:#070f2b;color:#fdf6e3;font:16px system-ui,sans-serif;min-height:100vh}
 main{max-width:420px;margin:auto;padding:12px;text-align:center}
@@ -21,8 +22,7 @@ label:focus-within,button:focus-visible{outline:3px solid #f3d98b}
 <body>
 <main>
 <h1>Merry Christmas!</h1>
-<canvas id="c" width="900" height="1200" aria-label="Framed photo preview"></canvas>
-<div id="frames"></div>
+<canvas id="c" width="900" height="1125" aria-label="Framed photo preview"></canvas>
 <div>
 <button class="go" id="shot">📸 Take photo</button>
 <button id="flip">🔄 Switch camera</button>
@@ -33,52 +33,60 @@ label:focus-within,button:focus-visible{outline:3px solid #f3d98b}
 </main>
 <script>
 const $=id=>document.getElementById(id), c=$('c'), x=c.getContext('2d');
-let photo=null, frame='Arch', stream=null, facing='user';
+let photo=null, stream=null, facing='user';
 const video=document.createElement('video');video.muted=true;video.playsInline=true;
-const dot=(a,b,r,col)=>{x.fillStyle=col;x.beginPath();x.arc(a,b,r,0,7);x.fill();};
-const text=(t,a,b,size,col)=>{x.fillStyle=col;x.font=`italic ${size}px Georgia,serif`;x.textAlign='center';x.textBaseline='middle';x.fillText(t,a,b);};
-const shapes={
-  Arch:'M90 910V480C90 290 260 200 450 170C640 200 810 290 810 480V910Z',
-  Halo:'M450 190A360 360 0 1 1 449.9 190Z',
-  Stable:'M90 910V430L450 180L810 430V910Z'
+// One outlined Arabic line
+function words(t,a,b,size,font,fill,edge){
+  x.font=`${font.startsWith('Cairo')?800:700} ${size}px ${font}`;x.direction='rtl';x.textAlign='center';x.textBaseline='middle';
+  x.lineJoin='round';x.lineWidth=size*.18;x.strokeStyle=edge;x.strokeText(t,a,b);x.fillStyle=fill;x.fillText(t,a,b);
+}
+function star(a,b,r){
+  x.beginPath();
+  for(let i=0;i<16;i++){const q=i*Math.PI/8-Math.PI/2,d=i%2?r*.2:(i%4?r*.55:(i===8?r*1.5:r));x.lineTo(a+Math.cos(q)*d,b+Math.sin(q)*d);}
+  x.closePath();x.fill();
+}
+// The painting, faded on its top and left so it has no rectangle edges
+let art=null;
+const pic=new Image();
+pic.onload=()=>{
+  art=document.createElement('canvas');art.width=600;art.height=462;
+  const g=art.getContext('2d'),u=pic.naturalWidth/2057;
+  g.drawImage(pic,600*u,520*u,1300*u,1000*u,0,0,600,462);
+  g.globalCompositeOperation='destination-in';
+  g.setTransform(600,0,0,462,0,0);
+  const f=g.createRadialGradient(.6,.65,.47,.6,.65,.68);f.addColorStop(0,'#000');f.addColorStop(1,'transparent');
+  g.fillStyle=f;g.fillRect(0,0,1,1);
+  draw();
 };
-const pic=new Image();pic.onload=()=>draw();pic.src='nativity.jpg';
-function draw(){
-  const g=x.createLinearGradient(0,0,0,1200);g.addColorStop(0,'#070f2b');g.addColorStop(1,'#27305f');
-  x.fillStyle=g;x.fillRect(0,0,900,1200);
-  for(let i=0;i<110;i++)dot((i*397)%900,(i*241)%1000,1+i%3,'rgba(255,240,200,.7)');
-  const p=new Path2D(shapes[frame]);
-  x.save();x.clip(p);x.fillStyle='#1b2450';x.fillRect(0,0,900,1200);
-  const src=photo||(stream&&video.videoWidth?video:null);
-  if(src){const w=src.videoWidth||src.width,h=src.videoHeight||src.height,k=Math.max(720/w,740/h);
-    x.translate(450,540);if(src===video&&facing==='user')x.scale(-1,1);
-    x.drawImage(src,-w*k/2,-h*k/2,w*k,h*k);}
-  else text('Allow the camera to start',450,550,40,'#fdf6e3');
+pic.src='nativity.jpg';
+function corner(){
+  x.save();x.shadowColor='#0007';x.shadowBlur=18;
+  const blue=x.createLinearGradient(0,0,250,230);blue.addColorStop(0,'#27407a');blue.addColorStop(1,'#0b1638');
+  x.fillStyle=blue;x.fill(new Path2D('M0 0H335L112 218Q95 233 79 219L0 148Z'));
+  x.strokeStyle='#e8c56e';x.lineWidth=7;x.stroke(new Path2D('M312 0L106 201Q95 211 84 201L0 126'));
+  x.lineWidth=4;x.stroke(new Path2D('M95 205V330'));
+  x.fillStyle='#e8c56e';x.beginPath();x.arc(95,205,13,0,7);x.fill();
+  x.shadowColor='#ffd97a';x.shadowBlur=30;x.fillStyle='#fff0bd';star(95,375,48);
+  star(235,70,20);star(65,60,13);star(150,130,9);
   x.restore();
-  x.shadowColor='#ffd97a';x.shadowBlur=35;x.strokeStyle='#d9ad4e';x.lineWidth=18;x.stroke(p);
-  x.shadowBlur=0;x.strokeStyle='#fff0bd';x.lineWidth=4;x.stroke(p);
-  // Star of Bethlehem
-  x.shadowBlur=45;x.fillStyle='#fff6d5';
-  x.fill(new Path2D('M450 15L466 100L540 120L466 140L450 270L434 140L360 120L434 100Z'));
-  x.fill(new Path2D('M400 70L458 112L500 70L458 128L500 170L450 130L400 170L442 128Z'));
-  if(pic.naturalWidth){
-    const o=new Path2D();o.ellipse(450,975,240,130,0,0,7);
-    const k=Math.max(480/pic.naturalWidth,260/pic.naturalHeight),w=pic.naturalWidth*k,h=pic.naturalHeight*k;
-    x.shadowBlur=0;x.save();x.clip(o);x.drawImage(pic,450-w/2,975-h/2,w,h);x.restore();
-    x.shadowBlur=20;x.strokeStyle='#d9ad4e';x.lineWidth=12;x.stroke(o);
-  }else{
-  // Nativity: Joseph, Mary and the child in the manger
-  x.shadowBlur=18;x.fillStyle='#e8c56e';
-  dot(285,925,27,'#e8c56e');x.fill(new Path2D('M255 955Q290 940 315 962L345 1090H225Z'));
-  x.fillRect(208,915,9,175);
-  dot(600,960,26,'#e8c56e');x.fill(new Path2D('M575 985Q610 970 632 1000Q660 1050 690 1090H525Q545 1030 575 985Z'));
-  dot(450,1010,46,'rgba(255,240,180,.45)');dot(450,1012,20,'#fff6d5');
-  x.fill(new Path2D('M385 1030H515L492 1060H408Z'));
-  x.strokeStyle='#e8c56e';x.lineWidth=10;x.stroke(new Path2D('M410 1055L395 1090M490 1055L505 1090M180 1095H720'));
-  }
-  x.shadowBlur=0;
-  text('Glory to God in the highest',450,1135,44,'#fdf6e3');
-  text('Merry Christmas',450,1178,34,'#e8c56e');
+}
+function draw(){
+  const g=x.createLinearGradient(0,0,0,1125);g.addColorStop(0,'#070f2b');g.addColorStop(1,'#27305f');
+  x.fillStyle=g;x.fillRect(0,0,900,1125);
+  const src=photo||(stream&&video.videoWidth?video:null);
+  if(src){const w=src.videoWidth||src.width,h=src.videoHeight||src.height,k=Math.max(900/w,1125/h);
+    x.save();x.translate(450,562.5);if(src===video&&facing==='user')x.scale(-1,1);
+    x.drawImage(src,-w*k/2,-h*k/2,w*k,h*k);x.restore();}
+  else words('Allow the camera to start',450,520,36,'system-ui,sans-serif','#fdf6e3','#070f2b');
+  // soft shade behind the bottom words
+  const s=x.createRadialGradient(0,1125,0,0,1125,480);s.addColorStop(0,'#070f2be6');s.addColorStop(1,'#070f2b00');
+  x.fillStyle=s;x.fillRect(0,645,480,480);
+  if(art)x.drawImage(art,300,663);
+  corner();
+  words('عيد ميلاد مجيد',600,85,84,"'Aref Ruqaa',serif",'#8c1f2b','#fff8e6');
+  words('اجتماع شباب',185,970,44,'Cairo,sans-serif','#fff8e6','#0b1638');
+  words('الانبا انطونيوس',185,1033,44,'Cairo,sans-serif','#fff8e6','#0b1638');
+  words('2027',185,1092,40,'Cairo,sans-serif','#e8c56e','#0b1638');
 }
 function ui(){$('save').hidden=!photo;$('flip').hidden=!!photo||!stream;$('shot').textContent=photo?'🔁 Retake':'📸 Take photo';}
 function stop(){if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;}
@@ -115,12 +123,8 @@ $('save').onclick=()=>c.toBlob(async blob=>{
   }
   const a=document.createElement('a');a.href=URL.createObjectURL(file);a.download=file.name;a.click();
 },'image/jpeg',0.92);
-['Arch','Halo','Stable'].forEach(n=>{
-  const b=document.createElement('button');b.textContent=n;b.setAttribute('aria-pressed',n===frame);
-  b.onclick=()=>{frame=n;[...$('frames').children].forEach(k=>k.setAttribute('aria-pressed',k===b));draw();};
-  $('frames').append(b);
-});
 draw();start();
+Promise.all([document.fonts.load("84px 'Aref Ruqaa'",'عيد'),document.fonts.load('800 44px Cairo','شباب')]).then(draw,()=>{});
 </script>
 </body>
 </html>
