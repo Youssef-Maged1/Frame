@@ -42,6 +42,7 @@ const shapes={
   Halo:'M450 190A360 360 0 1 1 449.9 190Z',
   Stable:'M90 910V430L450 180L810 430V910Z'
 };
+const pic=new Image();pic.onload=()=>draw();pic.src='nativity.jpg';
 function draw(){
   const g=x.createLinearGradient(0,0,0,1200);g.addColorStop(0,'#070f2b');g.addColorStop(1,'#27305f');
   x.fillStyle=g;x.fillRect(0,0,900,1200);
@@ -60,6 +61,12 @@ function draw(){
   x.shadowBlur=45;x.fillStyle='#fff6d5';
   x.fill(new Path2D('M450 15L466 100L540 120L466 140L450 270L434 140L360 120L434 100Z'));
   x.fill(new Path2D('M400 70L458 112L500 70L458 128L500 170L450 130L400 170L442 128Z'));
+  if(pic.naturalWidth){
+    const o=new Path2D();o.ellipse(450,975,240,130,0,0,7);
+    const k=Math.max(480/pic.naturalWidth,260/pic.naturalHeight),w=pic.naturalWidth*k,h=pic.naturalHeight*k;
+    x.shadowBlur=0;x.save();x.clip(o);x.drawImage(pic,450-w/2,975-h/2,w,h);x.restore();
+    x.shadowBlur=20;x.strokeStyle='#d9ad4e';x.lineWidth=12;x.stroke(o);
+  }else{
   // Nativity: Joseph, Mary and the child in the manger
   x.shadowBlur=18;x.fillStyle='#e8c56e';
   dot(285,925,27,'#e8c56e');x.fill(new Path2D('M255 955Q290 940 315 962L345 1090H225Z'));
@@ -68,6 +75,7 @@ function draw(){
   dot(450,1010,46,'rgba(255,240,180,.45)');dot(450,1012,20,'#fff6d5');
   x.fill(new Path2D('M385 1030H515L492 1060H408Z'));
   x.strokeStyle='#e8c56e';x.lineWidth=10;x.stroke(new Path2D('M410 1055L395 1090M490 1055L505 1090M180 1095H720'));
+  }
   x.shadowBlur=0;
   text('Glory to God in the highest',450,1135,44,'#fdf6e3');
   text('Merry Christmas',450,1178,34,'#e8c56e');
